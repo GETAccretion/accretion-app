@@ -120,8 +120,7 @@ fn date(value: &plist::Date) -> String {
 
 async fn login(request: LoginRequest, prompt: &Prompt) -> Result<Value, String> {
     // Only this pre-credential step may request a different Anisette service.
-    // Signing in starts a new session, so a device identity made under another Mac description is renewed.
-    let anisette = AnisetteData::new(request.anisette.config().set_renew_changed_identity(true)).await
+    let anisette = AnisetteData::new(request.anisette.config()).await
         .map_err(|_| "Anisette error: could not obtain device data from this service.".to_string())?;
     let email = request.email;
     let password = request.password;
@@ -164,6 +163,14 @@ async fn login(request: LoginRequest, prompt: &Prompt) -> Result<Value, String> 
 
 fn authentication_error(phase: &str, error: plume_core::Error) -> String {
     match error {
+        plume_core::Error::AuthStage { stage, code: code @ -29004 } => format!(
+            "Apple refused this device's sign-in details, not your password (during {stage}, code {code}). \
+             Trying again won't help. You can still sign apps with a certificate."
+        ),
+        plume_core::Error::AuthStage { stage, code: code @ -20209 } => format!(
+            "Apple has locked this Apple ID after too many sign-in attempts (during {stage}, code {code}). \
+             Unlock it with Apple before you try again."
+        ),
         safe @ plume_core::Error::AuthStage { .. } => safe.to_string(),
         plume_core::Error::AuthSrpWithMessage(0, message)
             if matches!(message.as_str(), "Failed to get 2FA code: Cancelled" | "Failed to get SMS 2FA code: Cancelled") =>
@@ -196,6 +203,16 @@ mod authentication_tests {
         assert!(!text.starts_with("Anisette error"));
         let text = super::authentication_error("developer token", plume_core::Error::ExtraStep("SECRET_RESPONSE".into()));
         assert!(!text.contains("SECRET_RESPONSE"));
+    }
+
+    #[test]
+    fn known_refusals_say_what_they_mean_and_keep_the_code() {
+        for (code, meaning) in [(-29004, "not your password"), (-20209, "locked this Apple ID"), (-20970, "failed during SRP init")] {
+            let text = super::authentication_error("sign-in", plume_core::Error::AuthStage { stage: "SRP init", code });
+            assert!(text.contains(meaning) && text.contains("SRP init") && text.contains(&code.to_string()));
+            // that prefix would send the password to the next service
+            assert!(!text.starts_with("Anisette error"));
+        }
     }
 }
 

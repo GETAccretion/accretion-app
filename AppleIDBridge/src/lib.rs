@@ -120,7 +120,8 @@ fn date(value: &plist::Date) -> String {
 
 async fn login(request: LoginRequest, prompt: &Prompt) -> Result<Value, String> {
     // Only this pre-credential step may request a different Anisette service.
-    let anisette = AnisetteData::new(request.anisette.config()).await
+    // Signing in starts a new session, so a device identity made under another Mac description is renewed.
+    let anisette = AnisetteData::new(request.anisette.config().set_renew_changed_identity(true)).await
         .map_err(|_| "Anisette error: could not obtain device data from this service.".to_string())?;
     let email = request.email;
     let password = request.password;

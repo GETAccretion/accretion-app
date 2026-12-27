@@ -95,6 +95,39 @@ final class AppleIDPlanTests: XCTestCase {
 		XCTAssertEqual(urls.last?.absoluteString, "https://r4.example")
 	}
 
+	// MARK: AppleIDRefusal
+
+	func testRefusalsAreReadFromTheBridge() {
+		for (message, kind, code) in [
+			("Apple authentication failed during SRP init (code -29004)", AppleIDRefusal.Kind.device, "-29004"),
+			("Apple authentication failed during SRP init (code -20970)", .details, "-20970"),
+			("Apple authentication failed during SRP proof (code -20209)", .locked, "-20209"),
+			("Apple authentication failed during sign-in (HTTP 503)", .service, "503"),
+		] {
+			let refusal = AppleIDRefusal(bridgeMessage: message)
+			XCTAssertEqual(refusal?.kind, kind, message)
+			XCTAssertEqual(refusal?.code, code, message)
+		}
+	}
+
+	func testOtherFailuresKeepTheBridgesText() {
+		for message in [
+			"", "Sign-in cancelled.",
+			"Apple authentication failed during SRP proof (code -22406)",
+			"Apple authentication failed during sign-in (HTTP 401)",
+			"Apple authentication failed during SRP init (code )",
+			"Anisette error: could not obtain device data from this service. (code -29004)",
+		] {
+			XCTAssertNil(AppleIDRefusal(bridgeMessage: message), message)
+		}
+	}
+
+	func testEveryRefusalTextShowsItsCode() {
+		for kind in AppleIDRefusal.Kind.allCases {
+			XCTAssertEqual(AppleIDRefusal.text(kind).components(separatedBy: "%@").count, 2)
+		}
+	}
+
 	// MARK: FreeAccountLimits
 
 	func testLimitConstants() {

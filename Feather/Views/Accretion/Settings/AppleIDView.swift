@@ -18,6 +18,7 @@ struct AppleIDView: View {
 	@State private var _password = ""
 	@State private var _busy = false
 	@State private var _message: String?
+	@State private var _refusedDevice = false
 	@State private var _team: AppleIDTeam?
 	@State private var _hasCertificate: Bool?
 	@State private var _appIDCount: Int?
@@ -39,6 +40,10 @@ struct AppleIDView: View {
 					Text(verbatim: message)
 						.font(.footnote)
 						.foregroundStyle(AccretionTheme.muted)
+					if _refusedDevice {
+						NavigationLink(String.localized("Open Certificates")) { CertificatesView() }
+							.buttonStyle(AccretionButtonStyle(prominent: false))
+					}
 				}
 				_limits()
 				_anisette()
@@ -318,8 +323,13 @@ struct AppleIDView: View {
 	private func _work(_ action: () async throws -> Void) async {
 		_busy = true
 		_message = nil
+		_refusedDevice = false
 		defer { _busy = false }
-		do { try await action() } catch { _message = error.localizedDescription }
+		do { try await action() } catch {
+			let refusal = AppleIDRefusal(bridgeMessage: error.localizedDescription)
+			_message = refusal.map { String.localized(AppleIDRefusal.text($0.kind), arguments: $0.code) } ?? error.localizedDescription
+			_refusedDevice = refusal?.kind == .device
+		}
 	}
 }
 

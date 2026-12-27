@@ -53,6 +53,41 @@ enum AnisetteServers {
 	}
 }
 
+/// Why Apple turned a sign-in away, read from the bridge's "Apple authentication failed during
+/// SRP init (code -29004)". Other failures keep the bridge's own text.
+struct AppleIDRefusal: Equatable {
+	enum Kind: CaseIterable { case device, details, locked, service }
+
+	let kind: Kind
+	/// Apple's code or the HTTP status, shown for support
+	let code: String
+
+	init?(bridgeMessage: String) {
+		guard bridgeMessage.hasPrefix("Apple authentication failed during "), bridgeMessage.hasSuffix(")"),
+			  let open = bridgeMessage.lastIndex(of: "(") else { return nil }
+		let parts = bridgeMessage[open...].dropFirst().dropLast().split(separator: " ")
+		guard parts.count == 2, let number = Int(parts[1]) else { return nil }
+		switch (parts[0], number) {
+		case ("code", -29004): kind = .device
+		case ("code", -20970): kind = .details
+		case ("code", -20209): kind = .locked
+		case ("HTTP", 500...599): kind = .service
+		default: return nil
+		}
+		code = String(number)
+	}
+
+	/// English, with the code as its one argument; translated in Accretion.xcstrings
+	static func text(_ kind: Kind) -> String {
+		switch kind {
+		case .device: return "Apple isn't accepting this iPhone for Apple ID signing right now. Your account and password aren't the problem, and trying again won't help. You can still sign apps with a certificate. (Code %@)"
+		case .details: return "Apple didn't accept this sign-in. Check the email address and password, then try once more. If it fails again, stop and look for an Accretion update, because too many tries can lock your account. (Code %@)"
+		case .locked: return "Apple has locked this Apple ID after too many sign-in attempts. Unlock it with Apple before you try again. (Code %@)"
+		case .service: return "Apple's sign-in service isn't working for Accretion right now. Your password isn't the problem. Try again later. (HTTP %@)"
+		}
+	}
+}
+
 enum FreeAccountLimits {
 	static let maxActiveApps = 3
 	static let maxNewAppIDsPerWeek = 10

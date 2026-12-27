@@ -8308,6 +8308,172 @@
         }
       }
     },
+    "Apple didn't accept this sign-in. Check the email address and password, then try once more. If it fails again, stop and look for an Accretion update, because too many tries can lock your account. (Code %@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تقبل Apple تسجيل الدخول هذا. تحقق من عنوان البريد الإلكتروني وكلمة المرور، ثم حاول مرة واحدة أخرى. إذا فشل مجددًا، فتوقف وابحث عن تحديث لـ Accretion، لأن كثرة المحاولات قد تقفل حسابك. (الرمز %@)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple toto přihlášení nepřijal. Zkontrolujte e-mailovou adresu a heslo a zkuste to ještě jednou. Pokud to znovu selže, přestaňte a podívejte se po aktualizaci Accretion, protože příliš mnoho pokusů může váš účet zamknout. (Kód %@)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple hat diese Anmeldung nicht akzeptiert. Prüfe E-Mail-Adresse und Passwort und versuche es noch einmal. Wenn es wieder fehlschlägt, hör auf und suche nach einem Accretion-Update, denn zu viele Versuche können deinen Account sperren. (Code %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple no aceptó este inicio de sesión. Revisa el correo y la contraseña e inténtalo una vez más. Si vuelve a fallar, para y busca una actualización de Accretion, porque demasiados intentos pueden bloquear tu cuenta. (Código %@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple n'a pas accepté cette connexion. Vérifiez l'adresse e-mail et le mot de passe, puis réessayez une seule fois. En cas de nouvel échec, arrêtez et cherchez une mise à jour d'Accretion, car trop d'essais peuvent verrouiller votre compte. (Code %@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple tidak menerima proses masuk ini. Periksa alamat email dan kata sandi, lalu coba sekali lagi. Jika gagal lagi, berhenti dan cari pembaruan Accretion, karena terlalu banyak percobaan dapat mengunci akun Anda. (Kode %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple non ha accettato questo accesso. Controlla l'indirizzo e-mail e la password, poi riprova una sola volta. Se fallisce di nuovo, fermati e cerca un aggiornamento di Accretion, perché troppi tentativi possono bloccare il tuo account. (Codice %@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple이 이 로그인을 받아들이지 않았습니다. 이메일 주소와 암호를 확인한 뒤 한 번만 더 시도하세요. 또 실패하면 멈추고 Accretion 업데이트를 확인하세요. 너무 많이 시도하면 계정이 잠길 수 있습니다. (코드 %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple nie przyjęło tego logowania. Sprawdź adres e-mail i hasło, a potem spróbuj jeszcze raz. Jeśli znów się nie uda, przestań i poszukaj aktualizacji Accretion, bo zbyt wiele prób może zablokować Twoje konto. (Kod %@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple не приняла этот вход. Проверьте адрес эл. почты и пароль и попробуйте ещё один раз. Если снова не получится, остановитесь и проверьте, нет ли обновления Accretion: слишком много попыток может заблокировать вашу учётную запись. (Код %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple bu oturum açma işlemini kabul etmedi. E-posta adresini ve parolayı kontrol edip bir kez daha deneyin. Yine başarısız olursa durun ve Accretion güncellemesi olup olmadığına bakın, çünkü çok fazla deneme hesabınızı kilitleyebilir. (Kod %@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple không chấp nhận lần đăng nhập này. Hãy kiểm tra địa chỉ email và mật khẩu, rồi thử lại một lần nữa. Nếu vẫn thất bại, hãy dừng lại và tìm bản cập nhật Accretion, vì thử quá nhiều lần có thể khiến tài khoản của bạn bị khóa. (Mã %@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 未接受此次登录。请检查电子邮件地址和密码，然后再试一次。如果仍然失败，请停止尝试并查看 Accretion 是否有更新，因为尝试次数过多可能会锁定你的账户。（代码 %@）"
+          }
+        }
+      }
+    },
+    "Apple has locked this Apple ID after too many sign-in attempts. Unlock it with Apple before you try again. (Code %@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قفلت Apple حساب Apple ID هذا بعد محاولات تسجيل دخول كثيرة. افتح قفله لدى Apple قبل المحاولة مجددًا. (الرمز %@)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple toto Apple ID po příliš mnoha pokusech o přihlášení zamkl. Než to zkusíte znovu, odemkněte ho u Applu. (Kód %@)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple hat diese Apple ID nach zu vielen Anmeldeversuchen gesperrt. Entsperre sie bei Apple, bevor du es erneut versuchst. (Code %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple bloqueó este Apple ID tras demasiados intentos de inicio de sesión. Desbloquéalo con Apple antes de volver a intentarlo. (Código %@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple a verrouillé cet identifiant Apple après trop de tentatives de connexion. Déverrouillez-le auprès d'Apple avant de réessayer. (Code %@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple mengunci Apple ID ini setelah terlalu banyak percobaan masuk. Buka kuncinya melalui Apple sebelum mencoba lagi. (Kode %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ha bloccato questo Apple ID dopo troppi tentativi di accesso. Sbloccalo con Apple prima di riprovare. (Codice %@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인 시도가 너무 많아 Apple이 이 Apple ID를 잠갔습니다. 다시 시도하기 전에 Apple에서 잠금을 해제하세요. (코드 %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple zablokowało to Apple ID po zbyt wielu próbach logowania. Odblokuj je w Apple, zanim spróbujesz ponownie. (Kod %@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple заблокировала этот Apple ID после слишком большого числа попыток входа. Разблокируйте его в Apple, прежде чем пробовать снова. (Код %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple, çok fazla oturum açma denemesinden sonra bu Apple ID'yi kilitledi. Yeniden denemeden önce kilidini Apple üzerinden açın. (Kod %@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple đã khóa Apple ID này sau quá nhiều lần thử đăng nhập. Hãy mở khóa với Apple trước khi thử lại. (Mã %@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于登录尝试次数过多，Apple 已锁定此 Apple ID。请先通过 Apple 解锁，然后再试。（代码 %@）"
+          }
+        }
+      }
+    },
     "Apple has revoked the certificate you sign with, so apps signed with it will stop opening. Import or pick another certificate in Settings → Certificates, then use Re-sign All from the ✨ menu in Library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8640,6 +8806,89 @@
         }
       }
     },
+    "Apple isn't accepting this iPhone for Apple ID signing right now. Your account and password aren't the problem, and trying again won't help. You can still sign apps with a certificate. (Code %@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تقبل Apple هذا iPhone حاليًا للتوقيع باستخدام Apple ID. المشكلة ليست في حسابك أو كلمة مرورك، ولن تفيد إعادة المحاولة. لا يزال بإمكانك توقيع التطبيقات بشهادة. (الرمز %@)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple teď tento iPhone pro podepisování pomocí Apple ID nepřijímá. Problém není ve vašem účtu ani hesle a další pokusy nepomohou. Aplikace můžete dál podepisovat certifikátem. (Kód %@)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple akzeptiert dieses iPhone gerade nicht für das Signieren mit Apple ID. An deinem Account und Passwort liegt es nicht, und ein neuer Versuch hilft nicht. Du kannst Apps weiterhin mit einem Zertifikat signieren. (Code %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple no acepta este iPhone para firmar con Apple ID en este momento. El problema no es tu cuenta ni tu contraseña, y volver a intentarlo no servirá. Aún puedes firmar apps con un certificado. (Código %@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple n'accepte pas cet iPhone pour la signature avec un identifiant Apple pour le moment. Votre compte et votre mot de passe ne sont pas en cause, et réessayer n'y changera rien. Vous pouvez toujours signer des apps avec un certificat. (Code %@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat ini Apple tidak menerima iPhone ini untuk penandatanganan dengan Apple ID. Masalahnya bukan pada akun atau kata sandi Anda, dan mencoba lagi tidak akan membantu. Anda tetap dapat menandatangani aplikasi dengan sertifikat. (Kode %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al momento Apple non accetta questo iPhone per la firma con Apple ID. Il problema non è il tuo account né la tua password, e riprovare non servirà. Puoi comunque firmare le app con un certificato. (Codice %@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 Apple이 이 iPhone의 Apple ID 서명을 받아들이지 않습니다. 계정이나 암호 문제가 아니며, 다시 시도해도 해결되지 않습니다. 인증서로는 계속 앱에 서명할 수 있습니다. (코드 %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple nie akceptuje teraz tego iPhone'a do podpisywania przez Apple ID. Problemem nie jest Twoje konto ani hasło, a ponowne próby nie pomogą. Nadal możesz podpisywać aplikacje certyfikatem. (Kod %@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас Apple не принимает этот iPhone для подписи через Apple ID. Дело не в вашей учётной записи и не в пароле, и повторные попытки не помогут. Вы по-прежнему можете подписывать приложения сертификатом. (Код %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple şu anda bu iPhone'u Apple ID ile imzalama için kabul etmiyor. Sorun hesabınızda veya parolanızda değil ve yeniden denemek işe yaramaz. Uygulamaları sertifikayla imzalamaya devam edebilirsiniz. (Kod %@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện Apple không chấp nhận iPhone này để ký bằng Apple ID. Vấn đề không nằm ở tài khoản hay mật khẩu của bạn, và thử lại cũng không có tác dụng. Bạn vẫn có thể ký ứng dụng bằng chứng chỉ. (Mã %@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 目前不接受使用这台 iPhone 进行 Apple ID 签名。问题不在你的账户或密码，重试也没有用。你仍然可以使用证书为应用签名。（代码 %@）"
+          }
+        }
+      }
+    },
     "Apple needs device details from an anisette service for sign-in. The default is a third-party Mac Anisette service. It receives device-provisioning data, never your Apple ID, password or verification code. Tried in this order:" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8885,6 +9134,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple 可能已撤销证书。Accretion 在检测到时会警告您；导入新证书并在资源库的 ✨ 菜单中使用“全部重签名”。"
+          }
+        }
+      }
+    },
+    "Apple's sign-in service isn't working for Accretion right now. Your password isn't the problem. Try again later. (HTTP %@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خدمة تسجيل الدخول من Apple لا تعمل مع Accretion حاليًا. المشكلة ليست في كلمة مرورك. حاول مرة أخرى لاحقًا. (HTTP %@)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přihlašovací služba Applu teď s Accretion nefunguje. Problém není ve vašem hesle. Zkuste to později. (HTTP %@)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apples Anmeldedienst funktioniert gerade nicht mit Accretion. An deinem Passwort liegt es nicht. Versuche es später erneut. (HTTP %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio de inicio de sesión de Apple no funciona con Accretion en este momento. El problema no es tu contraseña. Inténtalo más tarde. (HTTP %@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service de connexion d'Apple ne fonctionne pas avec Accretion pour le moment. Votre mot de passe n'est pas en cause. Réessayez plus tard. (HTTP %@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layanan masuk Apple saat ini tidak berfungsi untuk Accretion. Masalahnya bukan pada kata sandi Anda. Coba lagi nanti. (HTTP %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al momento il servizio di accesso di Apple non funziona con Accretion. Il problema non è la tua password. Riprova più tardi. (HTTP %@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 Apple 로그인 서비스가 Accretion에서 작동하지 않습니다. 암호 문제가 아닙니다. 나중에 다시 시도하세요. (HTTP %@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usługa logowania Apple nie działa teraz z Accretion. Problemem nie jest Twoje hasło. Spróbuj później. (HTTP %@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Служба входа Apple сейчас не работает с Accretion. Дело не в вашем пароле. Попробуйте позже. (HTTP %@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple'ın oturum açma hizmeti şu anda Accretion ile çalışmıyor. Sorun parolanızda değil. Daha sonra yeniden deneyin. (HTTP %@)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dịch vụ đăng nhập của Apple hiện không hoạt động với Accretion. Vấn đề không nằm ở mật khẩu của bạn. Hãy thử lại sau. (HTTP %@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 的登录服务目前无法用于 Accretion。问题不在你的密码。请稍后再试。（HTTP %@）"
           }
         }
       }

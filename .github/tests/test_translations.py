@@ -11,6 +11,7 @@ from pathlib import Path
 
 CATALOG = Path(__file__).resolve().parents[2] / "Feather/Resources/Accretion.xcstrings"
 SPECIFIER = re.compile(r"%(?:(\d+)\$)?[-+0 #]*\d*(?:\.\d+)?((?:ll|l|h|z|q)?[@dDuUxXoOfFeEgGcCsSpaA])|%%")
+APPLE_ID_PLAN = CATALOG.parents[1] / "Backend/Core/AppleIDPlan.swift"
 LINK = re.compile(r"\]\((https?://[^)\s]+)\)")
 
 
@@ -72,6 +73,14 @@ class Catalog(unittest.TestCase):
                 if why:
                     found.append(f"{language}: {english!r}: {why}")
         self.assertEqual(found, [])
+
+    def test_every_apple_id_refusal_is_in_every_language(self):
+        strings = json.loads(CATALOG.read_text(encoding="utf-8"))["strings"]
+        languages = {code for entry in strings.values() for code in entry.get("localizations", {})}
+        texts = re.findall(r'case \.\w+: return "(.*)"', APPLE_ID_PLAN.read_text(encoding="utf-8").split("struct AppleIDRefusal")[1].split("\nenum ")[0])
+        self.assertEqual(len(texts), 4)
+        for text in texts:
+            self.assertEqual(set(strings[text]["localizations"]), languages, text)
 
 
 if __name__ == "__main__":

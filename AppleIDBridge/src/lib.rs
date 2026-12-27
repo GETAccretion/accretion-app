@@ -163,14 +163,7 @@ async fn login(request: LoginRequest, prompt: &Prompt) -> Result<Value, String> 
 
 fn authentication_error(phase: &str, error: plume_core::Error) -> String {
     match error {
-        plume_core::Error::AuthStage { stage, code: code @ -29004 } => format!(
-            "Apple refused this device's sign-in details, not your password (during {stage}, code {code}). \
-             Trying again won't help. You can still sign apps with a certificate."
-        ),
-        plume_core::Error::AuthStage { stage, code: code @ -20209 } => format!(
-            "Apple has locked this Apple ID after too many sign-in attempts (during {stage}, code {code}). \
-             Unlock it with Apple before you try again."
-        ),
+        // the app reads the code at the end of these texts (AppleIDRefusal in AppleIDPlan.swift)
         safe @ plume_core::Error::AuthStage { .. } => safe.to_string(),
         plume_core::Error::AuthSrpWithMessage(0, message)
             if matches!(message.as_str(), "Failed to get 2FA code: Cancelled" | "Failed to get SMS 2FA code: Cancelled") =>
@@ -206,13 +199,11 @@ mod authentication_tests {
     }
 
     #[test]
-    fn known_refusals_say_what_they_mean_and_keep_the_code() {
-        for (code, meaning) in [(-29004, "not your password"), (-20209, "locked this Apple ID"), (-20970, "failed during SRP init")] {
-            let text = super::authentication_error("sign-in", plume_core::Error::AuthStage { stage: "SRP init", code });
-            assert!(text.contains(meaning) && text.contains("SRP init") && text.contains(&code.to_string()));
-            // that prefix would send the password to the next service
-            assert!(!text.starts_with("Anisette error"));
-        }
+    fn refusals_end_with_the_code_the_app_reads() {
+        let text = super::authentication_error("sign-in", plume_core::Error::AuthStage { stage: "SRP init", code: -29004 });
+        assert_eq!(text, "Apple authentication failed during SRP init (code -29004)");
+        let text = super::authentication_error("sign-in", plume_core::Error::GeneralHttpError { url: "SECRET_URL".into(), status: 503 });
+        assert_eq!(text, "Apple authentication failed during sign-in (HTTP 503)");
     }
 }
 

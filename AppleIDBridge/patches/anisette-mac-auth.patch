@@ -24,7 +24,7 @@ index f182aa3..fed9253 100755
      "<PC> <Windows;6.2(0,0);9200> <com.apple.AuthKit/1 (com.apple.iTunes/12.12.4.1)>";
  pub const DS_ID: i64 = -2;
 diff --git a/3rdparty/omnisette/src/remote_anisette_v3.rs b/3rdparty/omnisette/src/remote_anisette_v3.rs
-index 014689a..31130f2 100755
+index 014689a..7f27a79 100755
 --- a/3rdparty/omnisette/src/remote_anisette_v3.rs
 +++ b/3rdparty/omnisette/src/remote_anisette_v3.rs
 @@ -2,7 +2,7 @@
@@ -57,37 +57,7 @@ index 014689a..31130f2 100755
  #[derive(Serialize, Deserialize)]
  pub struct AnisetteState {
      #[serde(
-@@ -94,6 +108,9 @@ pub struct AnisetteState {
-         deserialize_with = "bin_deserialize_opt"
-     )]
-     adi_pb: Option<Vec<u8>>,
-+    // Accretion: the Mac description adi_pb was provisioned with (missing in older files)
-+    #[serde(default, skip_serializing_if = "Option::is_none")]
-+    client_info: Option<String>,
- }
- 
- impl Default for AnisetteState {
-@@ -101,6 +118,7 @@ impl Default for AnisetteState {
-         AnisetteState {
-             keychain_identifier: rand::random::<[u8; 16]>(),
-             adi_pb: None,
-+            client_info: None,
-         }
-     }
- }
-@@ -114,6 +132,11 @@ impl AnisetteState {
-         self.adi_pb.is_some()
-     }
- 
-+    fn needs_provisioning(&self, client_info: &str, renew_changed_identity: bool) -> bool {
-+        !self.is_provisioned()
-+            || (renew_changed_identity && self.client_info.as_deref() != Some(client_info))
-+    }
-+
-     fn md_lu(&self) -> [u8; 32] {
-         let mut hasher = Sha256::new();
-         hasher.update(&self.keychain_identifier);
-@@ -142,6 +165,7 @@ pub struct AnisetteData {
+@@ -142,6 +156,7 @@ pub struct AnisetteData {
      one_time_password: String,
      routing_info: String,
      device_description: String,
@@ -95,7 +65,7 @@ index 014689a..31130f2 100755
      local_user_id: String,
      device_unique_identifier: String,
  }
-@@ -167,6 +191,7 @@ impl AnisetteData {
+@@ -167,6 +182,7 @@ impl AnisetteData {
                  ),
                  ("X-Apple-I-MD".to_string(), self.one_time_password.clone()),
                  ("X-Apple-I-MD-M".to_string(), self.machine_id.clone()),
@@ -103,7 +73,7 @@ index 014689a..31130f2 100755
                  (
                      "X-Mme-Client-Info".to_string(),
                      self.device_description.clone(),
-@@ -180,7 +205,6 @@ impl AnisetteData {
+@@ -180,7 +196,6 @@ impl AnisetteData {
  fn make_reqwest() -> Result<Client, AnisetteError> {
      Ok(ClientBuilder::new()
          .http1_title_case_headers()
@@ -111,7 +81,7 @@ index 014689a..31130f2 100755
          .build()?)
  }
  
-@@ -188,13 +212,14 @@ impl AnisetteClient {
+@@ -188,13 +203,14 @@ impl AnisetteClient {
      pub async fn new(url: String) -> Result<AnisetteClient, AnisetteError> {
          let path = format!("{}/v3/client_info", url);
          let http_client = make_reqwest()?;
@@ -129,7 +99,7 @@ index 014689a..31130f2 100755
          Ok(AnisetteClient { client_info, url })
      }
  
-@@ -264,7 +289,7 @@ impl AnisetteClient {
+@@ -264,7 +280,7 @@ impl AnisetteClient {
                  if message.contains("-45061") {
                      Err(AnisetteError::AnisetteNotProvisioned)
                  } else {
@@ -138,7 +108,7 @@ index 014689a..31130f2 100755
                  }
              }
              AnisetteHeaders::Headers {
-@@ -276,6 +301,7 @@ impl AnisetteClient {
+@@ -276,6 +292,7 @@ impl AnisetteClient {
                  one_time_password,
                  routing_info,
                  device_description: self.client_info.client_info.clone(),
@@ -146,7 +116,7 @@ index 014689a..31130f2 100755
                  local_user_id: encode_hex(&state.md_lu()),
                  device_unique_identifier: state.device_id(),
              }),
-@@ -339,8 +365,9 @@ impl AnisetteClient {
+@@ -339,8 +356,9 @@ impl AnisetteClient {
          }
  
          loop {
@@ -157,13 +127,7 @@ index 014689a..31130f2 100755
              };
              if data.is_text() {
                  let txt = data.to_text().unwrap();
-@@ -446,12 +473,13 @@ impl AnisetteClient {
-                     ProvisionInput::ProvisioningSuccess { adi_pb } => {
-                         debug!("ProvisioningSuccess");
-                         state.adi_pb = Some(base64_decode(&adi_pb));
-+                        state.client_info = Some(self.client_info.client_info.clone());
-                         connection.close(None).await?;
-                         break;
+@@ -451,7 +469,7 @@ impl AnisetteClient {
                      }
                  }
              } else if data.is_close() {
@@ -172,40 +136,15 @@ index 014689a..31130f2 100755
              }
          }
  
-@@ -465,6 +493,7 @@ pub struct RemoteAnisetteProviderV3 {
-     pub state: Option<AnisetteState>,
-     configuration_path: PathBuf,
-     serial: String,
-+    renew_changed_identity: bool,
- }
- 
- impl RemoteAnisetteProviderV3 {
-@@ -479,8 +508,15 @@ impl RemoteAnisetteProviderV3 {
-             state: None,
-             configuration_path,
+@@ -481,6 +499,7 @@ impl RemoteAnisetteProviderV3 {
              serial,
-+            renew_changed_identity: false,
          }
      }
 +
-+    // Accretion: see AnisetteConfiguration::set_renew_changed_identity
-+    pub fn renew_changed_identity(mut self, renew: bool) -> RemoteAnisetteProviderV3 {
-+        self.renew_changed_identity = renew;
-+        self
-+    }
  }
  
  #[async_trait]
-@@ -506,7 +542,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
-         }
- 
-         let state = self.state.as_mut().unwrap();
--        if !state.is_provisioned() {
-+        if state.needs_provisioning(&client.client_info.client_info, self.renew_changed_identity) {
-             client.provision(state).await?;
-             plist::to_file_xml(&config_path, state)?;
-         }
-@@ -518,9 +554,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
+@@ -518,9 +537,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
                      client.provision(state).await?;
                      plist::to_file_xml(config_path, state)?;
                      client.get_headers(&state).await?
@@ -216,7 +155,7 @@ index 014689a..31130f2 100755
              }
          };
          Ok(data.get_headers(self.serial.clone()))
-@@ -529,6 +563,125 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
+@@ -529,6 +546,113 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
  
  #[cfg(test)]
  mod tests {
@@ -269,40 +208,24 @@ index 014689a..31130f2 100755
 +        assert!(crate::adi_proxy::LOOKUP_CLIENT_INFO.contains("<Mac OS X;"));
 +    }
 +
++    // Beta 1.0.47.3 also kept the Mac description in this file
 +    #[test]
-+    fn accretion_client_info_change_renews_only_when_signing_in() {
-+        let mut state = super::AnisetteState::new();
-+        assert!(state.needs_provisioning("<Mac>", false));
-+        state.adi_pb = Some(vec![1, 2, 3]);
-+        // a file from before the description was kept: a signed-in session goes on, a sign-in renews
-+        assert!(!state.needs_provisioning("<Mac>", false));
-+        assert!(state.needs_provisioning("<Mac>", true));
-+        state.client_info = Some("<Mac>".into());
-+        assert!(!state.needs_provisioning("<Mac>", true));
-+        assert!(state.needs_provisioning("<Other>", true));
-+        assert!(!state.needs_provisioning("<Other>", false));
-+    }
-+
-+    #[test]
-+    fn accretion_client_info_is_optional_in_saved_state() {
++    fn accretion_client_info_in_saved_state_is_ignored() {
 +        #[derive(serde::Serialize)]
-+        struct OldState { keychain_identifier: plist::Value, adi_pb: plist::Value }
++        struct BetaState { keychain_identifier: plist::Value, adi_pb: plist::Value, client_info: String }
 +        let mut file = Vec::new();
-+        plist::to_writer_xml(&mut file, &OldState {
++        plist::to_writer_xml(&mut file, &BetaState {
 +            keychain_identifier: plist::Value::Data(vec![7; 16]),
 +            adi_pb: plist::Value::Data(vec![1, 2, 3]),
++            client_info: "<Mac>".into(),
 +        }).unwrap();
-+        let mut state: super::AnisetteState = plist::from_bytes(&file).unwrap();
-+        assert!(state.is_provisioned() && state.client_info.is_none());
-+        state.client_info = Some("<Mac>".into());
-+        let mut file = Vec::new();
-+        plist::to_writer_xml(&mut file, &state).unwrap();
-+        let again: super::AnisetteState = plist::from_bytes(&file).unwrap();
-+        assert_eq!(again.keychain_identifier, [7; 16]);
-+        assert_eq!(again.client_info.as_deref(), Some("<Mac>"));
++        let state: super::AnisetteState = plist::from_bytes(&file).unwrap();
++        assert!(state.is_provisioned());
++        assert_eq!(state.keychain_identifier, [7; 16]);
 +    }
 +
-+    // The whole path the app uses, up to the headers Apple gets
++    // The whole path the app uses, up to the headers Apple gets. The device identity saved under
++    // another Mac description is used as it is: the stand-in answers no provisioning request.
 +    #[tokio::test]
 +    async fn accretion_client_info_reaches_apple_as_mac_os_x() {
 +        use std::io::{Read, Write};
@@ -324,10 +247,14 @@ index 014689a..31130f2 100755
 +        let mut provider = super::RemoteAnisetteProviderV3::new(format!("http://{address}"), folder.clone(), "0".into());
 +        let mut state = super::AnisetteState::new();
 +        state.adi_pb = Some(vec![1, 2, 3]);
-+        provider.state = Some(state);
++        std::fs::create_dir_all(&folder).unwrap();
++        plist::to_file_xml(folder.join("state.plist"), &state).unwrap();
++        let saved = std::fs::read(folder.join("state.plist")).unwrap();
 +        let headers = provider.get_authentication_headers().await.unwrap();
 +        server.join().unwrap();
++        assert_eq!(std::fs::read(folder.join("state.plist")).unwrap(), saved);
 +        std::fs::remove_dir_all(&folder).unwrap();
++        assert_eq!(headers["X-Mme-Device-Id"], state.device_id());
 +        assert_eq!(headers["X-Mme-Client-Info"], "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>");
 +    }
 +
@@ -343,19 +270,101 @@ index 014689a..31130f2 100755
      use crate::remote_anisette_v3::RemoteAnisetteProviderV3;
      use crate::{AnisetteError, DEFAULT_ANISETTE_URL_V3};
 diff --git a/crates/plume_core/src/auth/account/login.rs b/crates/plume_core/src/auth/account/login.rs
-index 1f2fa76..9063eed 100644
+index 1f2fa76..b4feab1 100644
 --- a/crates/plume_core/src/auth/account/login.rs
 +++ b/crates/plume_core/src/auth/account/login.rs
-@@ -162,7 +162,7 @@ impl Account {
-         gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
-         gsa_headers.insert(
-             "User-Agent",
+@@ -43,6 +43,68 @@ macro_rules! plist_get_string {
+     }};
+ }
+ 
++// Accretion: since 2026-12-25 Apple answers the first sign-in request with -20970 ("Your account
++// information was entered incorrectly"), before looking at the account, when it names no app.
++const APP_NAME: &str = "Accretion";
++const APP_BUNDLE_ID: &str = "io.github.getaccretion.Accretion";
++
++/// The headers of both password requests, "init" and "complete".
++fn password_headers(anisette: &AnisetteData) -> Result<HeaderMap, Error> {
++    let mut headers = HeaderMap::new();
++    headers.insert("Content-Type", HeaderValue::from_static("text/x-xml-plist"));
++    headers.insert("Accept", HeaderValue::from_static("*/*"));
++    headers.insert(
++        "User-Agent",
++        HeaderValue::from_str(anisette.user_agent("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0")).unwrap(),
++    );
++    headers.insert(
++        "X-MMe-Client-Info",
++        HeaderValue::from_str(&anisette.get_header("x-mme-client-info")?).unwrap(),
++    );
++    headers.insert("X-Apple-Client-App-Name", HeaderValue::from_static(APP_NAME));
++    headers.insert("X-Apple-I-Client-Bundle-Id", HeaderValue::from_static(APP_BUNDLE_ID));
++    Ok(headers)
++}
++
++/// The password's hash as the scheme Apple picked takes it: raw for "s2k", in hex for "s2k_fo".
++fn password_hash(scheme: Option<&str>, password: &str) -> Vec<u8> {
++    let hash = Sha256::digest(password.as_bytes());
++    match scheme {
++        Some("s2k_fo") => hex::encode(hash).into_bytes(),
++        _ => hash.to_vec(),
++    }
++}
++
++#[cfg(test)]
++mod accretion_tests {
++    use super::*;
++
++    #[test]
++    fn accretion_password_requests_name_the_app() {
++        let data = AnisetteData {
++            base_headers: std::collections::HashMap::from([
++                ("X-Mme-Client-Info".into(), "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into()),
++                ("User-Agent".into(), "akd/1.0".into()),
++            ]),
++            generated_at: std::time::SystemTime::now(),
++            config: AnisetteConfiguration::default(),
++        };
++        let headers = password_headers(&data).unwrap();
++        assert_eq!(headers["X-Apple-Client-App-Name"], "Accretion");
++        assert_eq!(headers["X-Apple-I-Client-Bundle-Id"], "io.github.getaccretion.Accretion");
++        assert_eq!(headers["X-MMe-Client-Info"], "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>");
++        assert_eq!(headers["User-Agent"], "akd/1.0");
++    }
++
++    #[test]
++    fn accretion_password_hash_follows_apples_scheme() {
++        const HEX: &str = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b"; // "secret"
++        assert_eq!(hex::encode(password_hash(Some("s2k"), "secret")), HEX);
++        assert_eq!(hex::encode(password_hash(None, "secret")), HEX);
++        assert_eq!(password_hash(Some("s2k_fo"), "secret"), HEX.as_bytes());
++    }
++}
++
+ impl Account {
+     pub async fn login(
+         appleid_closure: impl Fn() -> Result<(String, String), String>,
+@@ -154,20 +216,7 @@ impl Account {
+ 
+         let anisette = self.get_anisette().await;
+ 
+-        let mut gsa_headers = HeaderMap::new();
+-        gsa_headers.insert(
+-            "Content-Type",
+-            HeaderValue::from_str("text/x-xml-plist").unwrap(),
+-        );
+-        gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
+-        gsa_headers.insert(
+-            "User-Agent",
 -            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
-+            HeaderValue::from_str(anisette.user_agent("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0")).unwrap(),
-         );
-         gsa_headers.insert(
-             "X-MMe-Client-Info",
-@@ -197,7 +197,7 @@ impl Account {
+-        );
+-        gsa_headers.insert(
+-            "X-MMe-Client-Info",
+-            HeaderValue::from_str(&anisette.get_header("x-mme-client-info")?).unwrap(),
+-        );
++        let mut gsa_headers = password_headers(&anisette)?;
+ 
+         let header = RequestHeader {
+             version: "1.0.1".to_string(),
+@@ -197,14 +246,14 @@ impl Account {
              .await;
  
          let res = parse_response(res).await?;
@@ -364,7 +373,15 @@ index 1f2fa76..9063eed 100644
  
          let salt = res.get("s").unwrap().as_data().unwrap();
          let b_pub = res.get("B").unwrap().as_data().unwrap();
-@@ -245,7 +245,7 @@ impl Account {
+         let iters = res.get("i").unwrap().as_signed_integer().unwrap();
+         let c = res.get("c").unwrap().as_string().unwrap();
+ 
+-        let hashed_password = Sha256::digest(password.as_bytes());
++        let hashed_password = password_hash(res.get("sp").and_then(Value::as_string), password);
+ 
+         let mut password_buf = [0u8; 32];
+         pbkdf2::pbkdf2::<hmac::Hmac<Sha256>>(
+@@ -245,7 +294,7 @@ impl Account {
              .await;
  
          let res = parse_response(res).await?;

@@ -10,8 +10,21 @@ index d3d10fa..a278dfc 100644
 +tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 +chrono = { workspace = true, features = ["clock"] }
  simplelog = "0.12"
+diff --git a/3rdparty/omnisette/src/adi_proxy.rs b/3rdparty/omnisette/src/adi_proxy.rs
+index f182aa3..fed9253 100755
+--- a/3rdparty/omnisette/src/adi_proxy.rs
++++ b/3rdparty/omnisette/src/adi_proxy.rs
+@@ -123,7 +123,7 @@ pub trait ConfigurableADIProxy: ADIProxy {
+ 
+ pub const AKD_USER_AGENT: &str = "akd/1.0 CFNetwork/808.1.4";
+ pub const LOOKUP_CLIENT_INFO: &str =
+-    "<MacBookPro13,2> <macOS;13.1;22C65> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
++    "<MacBookPro13,2> <Mac OS X;13.1;22C65> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+ pub const CLIENT_INFO_HEADER: &str =
+     "<PC> <Windows;6.2(0,0);9200> <com.apple.AuthKit/1 (com.apple.iTunes/12.12.4.1)>";
+ pub const DS_ID: i64 = -2;
 diff --git a/3rdparty/omnisette/src/remote_anisette_v3.rs b/3rdparty/omnisette/src/remote_anisette_v3.rs
-index 014689a..6bfc884 100755
+index 014689a..31130f2 100755
 --- a/3rdparty/omnisette/src/remote_anisette_v3.rs
 +++ b/3rdparty/omnisette/src/remote_anisette_v3.rs
 @@ -2,7 +2,7 @@
@@ -23,12 +36,15 @@ index 014689a..6bfc884 100755
  use async_trait::async_trait;
  use base64::Engine;
  use base64::engine::general_purpose;
-@@ -82,6 +82,17 @@ struct AnisetteClientInfo {
+@@ -82,6 +82,20 @@ struct AnisetteClientInfo {
      user_agent: String,
  }
  
 +impl AnisetteClientInfo {
-+    fn validated(self) -> Result<Self, AnisetteError> {
++    fn validated(mut self) -> Result<Self, AnisetteError> {
++        // Accretion: since 2026-11-20 Apple's sign-in servers answer HTTP 503, before looking at the
++        // account, when this description names the system "macOS". They accept "Mac OS X".
++        self.client_info = self.client_info.replace("<macOS;", "<Mac OS X;");
 +        for value in [&self.client_info, &self.user_agent] {
 +            if value.is_empty() || value.len() > 2048 || reqwest::header::HeaderValue::from_str(value).is_err() {
 +                return Err(AnisetteError::InvalidArgument("remote client metadata".into()));
@@ -41,7 +57,37 @@ index 014689a..6bfc884 100755
  #[derive(Serialize, Deserialize)]
  pub struct AnisetteState {
      #[serde(
-@@ -142,6 +153,7 @@ pub struct AnisetteData {
+@@ -94,6 +108,9 @@ pub struct AnisetteState {
+         deserialize_with = "bin_deserialize_opt"
+     )]
+     adi_pb: Option<Vec<u8>>,
++    // Accretion: the Mac description adi_pb was provisioned with (missing in older files)
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    client_info: Option<String>,
+ }
+ 
+ impl Default for AnisetteState {
+@@ -101,6 +118,7 @@ impl Default for AnisetteState {
+         AnisetteState {
+             keychain_identifier: rand::random::<[u8; 16]>(),
+             adi_pb: None,
++            client_info: None,
+         }
+     }
+ }
+@@ -114,6 +132,11 @@ impl AnisetteState {
+         self.adi_pb.is_some()
+     }
+ 
++    fn needs_provisioning(&self, client_info: &str, renew_changed_identity: bool) -> bool {
++        !self.is_provisioned()
++            || (renew_changed_identity && self.client_info.as_deref() != Some(client_info))
++    }
++
+     fn md_lu(&self) -> [u8; 32] {
+         let mut hasher = Sha256::new();
+         hasher.update(&self.keychain_identifier);
+@@ -142,6 +165,7 @@ pub struct AnisetteData {
      one_time_password: String,
      routing_info: String,
      device_description: String,
@@ -49,7 +95,7 @@ index 014689a..6bfc884 100755
      local_user_id: String,
      device_unique_identifier: String,
  }
-@@ -167,6 +179,7 @@ impl AnisetteData {
+@@ -167,6 +191,7 @@ impl AnisetteData {
                  ),
                  ("X-Apple-I-MD".to_string(), self.one_time_password.clone()),
                  ("X-Apple-I-MD-M".to_string(), self.machine_id.clone()),
@@ -57,7 +103,7 @@ index 014689a..6bfc884 100755
                  (
                      "X-Mme-Client-Info".to_string(),
                      self.device_description.clone(),
-@@ -180,7 +193,6 @@ impl AnisetteData {
+@@ -180,7 +205,6 @@ impl AnisetteData {
  fn make_reqwest() -> Result<Client, AnisetteError> {
      Ok(ClientBuilder::new()
          .http1_title_case_headers()
@@ -65,7 +111,7 @@ index 014689a..6bfc884 100755
          .build()?)
  }
  
-@@ -188,13 +200,14 @@ impl AnisetteClient {
+@@ -188,13 +212,14 @@ impl AnisetteClient {
      pub async fn new(url: String) -> Result<AnisetteClient, AnisetteError> {
          let path = format!("{}/v3/client_info", url);
          let http_client = make_reqwest()?;
@@ -83,7 +129,7 @@ index 014689a..6bfc884 100755
          Ok(AnisetteClient { client_info, url })
      }
  
-@@ -264,7 +277,7 @@ impl AnisetteClient {
+@@ -264,7 +289,7 @@ impl AnisetteClient {
                  if message.contains("-45061") {
                      Err(AnisetteError::AnisetteNotProvisioned)
                  } else {
@@ -92,7 +138,7 @@ index 014689a..6bfc884 100755
                  }
              }
              AnisetteHeaders::Headers {
-@@ -276,6 +289,7 @@ impl AnisetteClient {
+@@ -276,6 +301,7 @@ impl AnisetteClient {
                  one_time_password,
                  routing_info,
                  device_description: self.client_info.client_info.clone(),
@@ -100,7 +146,66 @@ index 014689a..6bfc884 100755
                  local_user_id: encode_hex(&state.md_lu()),
                  device_unique_identifier: state.device_id(),
              }),
-@@ -518,9 +532,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
+@@ -339,8 +365,9 @@ impl AnisetteClient {
+         }
+ 
+         loop {
++            // Accretion: a dropped connection is an error; retrying it here would never end
+             let Some(Ok(data)) = connection.next().await else {
+-                continue;
++                return Err(AnisetteError::InvalidArgument("provisioning connection ended early".into()));
+             };
+             if data.is_text() {
+                 let txt = data.to_text().unwrap();
+@@ -446,12 +473,13 @@ impl AnisetteClient {
+                     ProvisionInput::ProvisioningSuccess { adi_pb } => {
+                         debug!("ProvisioningSuccess");
+                         state.adi_pb = Some(base64_decode(&adi_pb));
++                        state.client_info = Some(self.client_info.client_info.clone());
+                         connection.close(None).await?;
+                         break;
+                     }
+                 }
+             } else if data.is_close() {
+-                break;
++                return Err(AnisetteError::InvalidArgument("provisioning connection ended early".into()));
+             }
+         }
+ 
+@@ -465,6 +493,7 @@ pub struct RemoteAnisetteProviderV3 {
+     pub state: Option<AnisetteState>,
+     configuration_path: PathBuf,
+     serial: String,
++    renew_changed_identity: bool,
+ }
+ 
+ impl RemoteAnisetteProviderV3 {
+@@ -479,8 +508,15 @@ impl RemoteAnisetteProviderV3 {
+             state: None,
+             configuration_path,
+             serial,
++            renew_changed_identity: false,
+         }
+     }
++
++    // Accretion: see AnisetteConfiguration::set_renew_changed_identity
++    pub fn renew_changed_identity(mut self, renew: bool) -> RemoteAnisetteProviderV3 {
++        self.renew_changed_identity = renew;
++        self
++    }
+ }
+ 
+ #[async_trait]
+@@ -506,7 +542,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
+         }
+ 
+         let state = self.state.as_mut().unwrap();
+-        if !state.is_provisioned() {
++        if state.needs_provisioning(&client.client_info.client_info, self.renew_changed_identity) {
+             client.provision(state).await?;
+             plist::to_file_xml(&config_path, state)?;
+         }
+@@ -518,9 +554,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
                      client.provision(state).await?;
                      plist::to_file_xml(config_path, state)?;
                      client.get_headers(&state).await?
@@ -111,7 +216,7 @@ index 014689a..6bfc884 100755
              }
          };
          Ok(data.get_headers(self.serial.clone()))
-@@ -529,6 +541,49 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
+@@ -529,6 +563,125 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
  
  #[cfg(test)]
  mod tests {
@@ -144,10 +249,86 @@ index 014689a..6bfc884 100755
 +
 +    #[test]
 +    fn accretion_client_info_preserves_service_identity() {
-+        let info: super::AnisetteClientInfo = serde_json::from_str(r#"{"client_info":"<MacCase> <macOS;26;Build>","user_agent":"akd/MacCase"}"#).unwrap();
++        let info: super::AnisetteClientInfo = serde_json::from_str(r#"{"client_info":"<MacCase> <Mac OS X;26;Build>","user_agent":"akd/MacCase"}"#).unwrap();
 +        let info = info.validated().unwrap();
-+        assert_eq!(info.client_info, "<MacCase> <macOS;26;Build>");
++        assert_eq!(info.client_info, "<MacCase> <Mac OS X;26;Build>");
 +        assert_eq!(info.user_agent, "akd/MacCase");
++    }
++
++    #[test]
++    fn accretion_client_info_never_names_the_system_macos() {
++        // what mac-ani.jkcoxson.com answered on 2026-12-27, refused by Apple with HTTP 503
++        let info = super::AnisetteClientInfo {
++            client_info: "<Mac15,7> <macOS;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into(),
++            user_agent: "akd/1.0 CFNetwork/808.1.4".into(),
++        };
++        assert_eq!(
++            info.validated().unwrap().client_info,
++            "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
++        );
++        assert!(crate::adi_proxy::LOOKUP_CLIENT_INFO.contains("<Mac OS X;"));
++    }
++
++    #[test]
++    fn accretion_client_info_change_renews_only_when_signing_in() {
++        let mut state = super::AnisetteState::new();
++        assert!(state.needs_provisioning("<Mac>", false));
++        state.adi_pb = Some(vec![1, 2, 3]);
++        // a file from before the description was kept: a signed-in session goes on, a sign-in renews
++        assert!(!state.needs_provisioning("<Mac>", false));
++        assert!(state.needs_provisioning("<Mac>", true));
++        state.client_info = Some("<Mac>".into());
++        assert!(!state.needs_provisioning("<Mac>", true));
++        assert!(state.needs_provisioning("<Other>", true));
++        assert!(!state.needs_provisioning("<Other>", false));
++    }
++
++    #[test]
++    fn accretion_client_info_is_optional_in_saved_state() {
++        #[derive(serde::Serialize)]
++        struct OldState { keychain_identifier: plist::Value, adi_pb: plist::Value }
++        let mut file = Vec::new();
++        plist::to_writer_xml(&mut file, &OldState {
++            keychain_identifier: plist::Value::Data(vec![7; 16]),
++            adi_pb: plist::Value::Data(vec![1, 2, 3]),
++        }).unwrap();
++        let mut state: super::AnisetteState = plist::from_bytes(&file).unwrap();
++        assert!(state.is_provisioned() && state.client_info.is_none());
++        state.client_info = Some("<Mac>".into());
++        let mut file = Vec::new();
++        plist::to_writer_xml(&mut file, &state).unwrap();
++        let again: super::AnisetteState = plist::from_bytes(&file).unwrap();
++        assert_eq!(again.keychain_identifier, [7; 16]);
++        assert_eq!(again.client_info.as_deref(), Some("<Mac>"));
++    }
++
++    // The whole path the app uses, up to the headers Apple gets
++    #[tokio::test]
++    async fn accretion_client_info_reaches_apple_as_mac_os_x() {
++        use std::io::{Read, Write};
++        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
++        let address = listener.local_addr().unwrap();
++        let server = std::thread::spawn(move || {
++            for body in [
++                r#"{"client_info":"<Mac15,7> <macOS;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>","user_agent":"akd/1.0"}"#,
++                r#"{"result":"Headers","X-Apple-I-MD-M":"m","X-Apple-I-MD":"o","X-Apple-I-MD-RINFO":"17106176"}"#,
++            ] {
++                let (mut stream, _) = listener.accept().unwrap();
++                stream.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
++                let mut request = [0u8; 4096];
++                stream.read(&mut request).unwrap();
++                write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body).unwrap();
++            }
++        });
++        let folder = std::env::temp_dir().join(format!("accretion-anisette-{}", uuid::Uuid::new_v4()));
++        let mut provider = super::RemoteAnisetteProviderV3::new(format!("http://{address}"), folder.clone(), "0".into());
++        let mut state = super::AnisetteState::new();
++        state.adi_pb = Some(vec![1, 2, 3]);
++        provider.state = Some(state);
++        let headers = provider.get_authentication_headers().await.unwrap();
++        server.join().unwrap();
++        std::fs::remove_dir_all(&folder).unwrap();
++        assert_eq!(headers["X-Mme-Client-Info"], "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>");
 +    }
 +
 +    #[test]

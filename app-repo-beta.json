@@ -18,19 +18,19 @@
       "tintColor": "848ef9",
       "versions": [
         {
-          "version": "1.0.47.2",
-          "date": "2026-11-18T03:42:23Z",
-          "size": 21867980,
-          "downloadURL": "https://bbcjpinhvlxocjxlyplt.supabase.co/functions/v1/download?app=io.github.getaccretion.Accretion&version=1.0.47.2",
+          "version": "1.0.47.3",
+          "date": "2026-12-27T02:06:58Z",
+          "size": 21869141,
+          "downloadURL": "https://bbcjpinhvlxocjxlyplt.supabase.co/functions/v1/download?app=io.github.getaccretion.Accretion&version=1.0.47.3",
           "minOSVersion": "16.0"
         }
       ],
       "appPermissions": {},
       "screenshots": [],
-      "version": "1.0.47.2",
-      "versionDate": "2026-11-18T03:42:23Z",
-      "downloadURL": "https://bbcjpinhvlxocjxlyplt.supabase.co/functions/v1/download?app=io.github.getaccretion.Accretion&version=1.0.47.2",
-      "size": 21867980
+      "version": "1.0.47.3",
+      "versionDate": "2026-12-27T02:06:58Z",
+      "downloadURL": "https://bbcjpinhvlxocjxlyplt.supabase.co/functions/v1/download?app=io.github.getaccretion.Accretion&version=1.0.47.3",
+      "size": 21869141
     }
   ],
   "news": []

@@ -35,8 +35,6 @@ struct SourceAppsView: View {
 	@State private var _sortOption: SortOption = .default
 	@State private var _selectedRoute: SourceAppRoute?
 	
-	@State var isLoading = true
-	@State var hasLoadedOnce = false
 	@State private var _searchText = ""
 
 	private var _navigationTitle: String {
@@ -49,23 +47,41 @@ struct SourceAppsView: View {
 	
 	var object: [AltSource]
 	@ObservedObject var viewModel: SourcesViewModel
-	@State private var _sourceContexts: [SourceRepositoryContext]?
+	
+	// Accretion: read from the view model, so the page fills in as soon as its sources are downloaded
+	private var _sourceContexts: [SourceRepositoryContext] {
+		object.compactMap { source in
+			guard let repository = viewModel.sources[source] else { return nil }
+			return SourceRepositoryContext(sourceURL: source.sourceURL, repository: repository)
+		}
+	}
+	
+	private var _hasFailed: Bool {
+		!object.isEmpty && object.allSatisfy { viewModel.failedSources.contains($0) }
+	}
 	
 	// MARK: Body
 	var body: some View {
+		let sourceContexts = _sourceContexts
+		
 		ZStack {
-			if
-				let _sourceContexts,
-				!_sourceContexts.isEmpty
-			{
+			if !sourceContexts.isEmpty {
 				SourceAppsTableRepresentableView(
-					sourceContexts: _sourceContexts,
+					sourceContexts: sourceContexts,
 					searchText: $_searchText,
 					sortOption: $_sortOption,
 					sortAscending: $_sortAscending,
 					onSelect: {self._selectedRoute = $0}
 				)
 				.ignoresSafeArea()
+			} else if _hasFailed {
+				// Accretion: say so instead of leaving the spinner running
+				AccretionEmptyState(title: String.localized("Download failed"), message: String.localized("Check your connection and try again."), systemImage: "wifi.exclamationmark") {
+					Button(String.localized("Try Again")) {
+						Task { await viewModel.fetchSources(object) }
+					}
+					.buttonStyle(AccretionButtonStyle())
+				}
 			} else {
 				ProgressView()
 			}
@@ -73,17 +89,14 @@ struct SourceAppsView: View {
 		.navigationTitle(_navigationTitle)
 		.searchable(text: $_searchText, placement: .platform())
 		.toolbarTitleMenu {
-			if
-				let _sourceContexts,
-				_sourceContexts.count == 1
-			{
-				if let url = _sourceContexts[0].repository.website {
+			if sourceContexts.count == 1 {
+				if let url = sourceContexts[0].repository.website {
 					Button(.localized("Visit Website"), systemImage: "globe") {
 						UIApplication.open(url)
 					}
 				}
 				
-				if let url = _sourceContexts[0].repository.patreonURL {
+				if let url = sourceContexts[0].repository.patreonURL {
 					Button(.localized("Visit Patreon"), systemImage: "dollarsign.circle") {
 						UIApplication.open(url)
 					}
@@ -119,14 +132,11 @@ struct SourceAppsView: View {
 			}
 		}
 		.onAppear {
-			if !hasLoadedOnce, viewModel.isFinished {
-				_load()
-				hasLoadedOnce = true
-			}
 			_sortOption = SortOption(rawValue: _sortOptionRawValue) ?? .default
 		}
-		.onChange(of: viewModel.isFinished) { _ in
-			_load()
+		// Accretion: the iPad sidebar opens this page without the Sources tab, so it loads its own sources
+		.task(id: object) {
+			await viewModel.fetchSources(object)
 		}
 		.onChange(of: _sortOption) { newValue in
 			_sortOptionRawValue = newValue.rawValue
@@ -137,21 +147,6 @@ struct SourceAppsView: View {
 				source: route.source,
 				app: route.app
 			)
-		}
-	}
-	
-	private func _load() {
-		isLoading = true
-		
-		Task {
-			let loadedSources = object.compactMap { source -> SourceRepositoryContext? in
-				guard let repository = viewModel.sources[source] else { return nil }
-				return SourceRepositoryContext(sourceURL: source.sourceURL, repository: repository)
-			}
-			_sourceContexts = loadedSources
-			withAnimation(.easeIn(duration: 0.2)) {
-				isLoading = false
-			}
 		}
 	}
 	

@@ -11,6 +11,8 @@ import SwiftUI
 import NimbleJSON
 
 // MARK: - Class
+// Accretion: on the main actor, because views read all of this while it changes
+@MainActor
 final class SourcesViewModel: ObservableObject {
 	static let shared = SourcesViewModel()
 	
@@ -18,39 +20,44 @@ final class SourcesViewModel: ObservableObject {
 	
 	private let _dataService = NBFetchService()
 	
-	var isFinished = true
 	@Published var sources: [AltSource: ASRepository] = [:]
+	/// Accretion: sources whose last download failed, so their page can say so and offer a retry
+	@Published private(set) var failedSources: Set<AltSource> = []
+	/// Accretion: sources being downloaded now, so two pages never download the same one twice
+	private var _loadingSources: Set<AltSource> = []
 	
-	func fetchSources(_ sources: FetchedResults<AltSource>, refresh: Bool = false, batchSize: Int = 4) async {
-		guard isFinished else { return }
+	/// Accretion: downloads the given sources that aren't loaded yet (all of them when refreshing).
+	/// Any page can call it for just the sources it shows; the others are left alone.
+	func fetchSources(_ sources: some Collection<AltSource>, refresh: Bool = false, batchSize: Int = 4) async {
+		let pending = sources.filter {
+			!_loadingSources.contains($0) && (refresh || self.sources[$0] == nil)
+		}
+		guard !pending.isEmpty else { return }
 		
-		// check if sources to be fetched are the same as before, if yes, return
-		// also skip check if refresh is true
-		if !refresh, sources.allSatisfy({ self.sources[$0] != nil }) { return }
+		_loadingSources.formUnion(pending)
+		defer { _loadingSources.subtract(pending) }
 		
-		// isfinished is used to prevent multiple fetches at the same time
-		isFinished = false
-		defer { isFinished = true }
-		
-		await MainActor.run {
-			self.sources = [:]
+		failedSources.subtract(pending)
+		// drop what is downloaded again, and sources deleted since the last time
+		self.sources = self.sources.filter { source, _ in
+			source.managedObjectContext != nil && !pending.contains(source)
 		}
 		
-		let sourcesArray = Array(sources)
+		let dataService = _dataService
 		
-		for startIndex in stride(from: 0, to: sourcesArray.count, by: batchSize) {
-			let endIndex = min(startIndex + batchSize, sourcesArray.count)
-			let batch = sourcesArray[startIndex..<endIndex]
+		for startIndex in stride(from: 0, to: pending.count, by: batchSize) {
+			let endIndex = min(startIndex + batchSize, pending.count)
+			let batch = pending[startIndex..<endIndex].map { (source: $0, url: $0.sourceURL) }
 			
-			let batchResults = await withTaskGroup(of: (AltSource, ASRepository?).self, returning: [AltSource: ASRepository].self) { group in
-				for source in batch {
+			let batchResults = await withTaskGroup(of: (AltSource, ASRepository?).self, returning: [(AltSource, ASRepository?)].self) { group in
+				for (source, url) in batch {
 					group.addTask {
-						guard let url = source.sourceURL else {
+						guard let url else {
 							return (source, nil)
 						}
 						
 						return await withCheckedContinuation { continuation in
-							self._dataService.fetch(from: url) { (result: RepositoryDataHandler) in
+							dataService.fetch(from: url) { (result: RepositoryDataHandler) in
 								switch result {
 								case .success(let repo):
 									continuation.resume(returning: (source, repo))
@@ -62,18 +69,18 @@ final class SourcesViewModel: ObservableObject {
 					}
 				}
 				
-				var results = [AltSource: ASRepository]()
-				for await (source, repo) in group {
-					if let repo {
-						results[source] = repo
-					}
+				var results: [(AltSource, ASRepository?)] = []
+				for await result in group {
+					results.append(result)
 				}
 				return results
 			}
 			
-			await MainActor.run {
-				for (source, repo) in batchResults {
+			for (source, repo) in batchResults {
+				if let repo {
 					self.sources[source] = repo
+				} else {
+					failedSources.insert(source)
 				}
 			}
 		}
